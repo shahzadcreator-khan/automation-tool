@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Auto-Edit Script to Video Studio — 100% Automated</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600&family=Noto+Nastaliq+Urdu:wght@500;700&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --bg:#eceff3; --panel:#ffffff; --panel2:#f4f6f9; --ink:#171a21; --muted:#5a6472;
+        --line:#d5dae1; --accent:#e4572e; --accent-ink:#ffffff; --accent-soft:#fdeee8;
+        --good:#1d9e6c; --hook:#7c4dff; --story:#1463d8; --climax:#e4572e; --cta:#1d9e6c;
+        --shadow:0 10px 28px rgba(20,26,38,.10);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0e1013; --panel:#171a20; --panel2:#1e222b; --ink:#eef1f6; --muted:#9aa4b3;
+          --line:#2b303b; --accent:#ff6b3d; --accent-soft:#332016;
+          --shadow:0 10px 28px rgba(0,0,0,.45);
+        }
+      }
+      *{ box-sizing:border-box; }
+      body{ margin:0; background:var(--bg); color:var(--ink);
+        font-family:"Archivo", system-ui, -apple-system, sans-serif; line-height:1.45; }
+      .wrap{ max-width:1240px; margin:0 auto; padding:14px 14px 40px; }
+      h2{ font-size:1.15rem; font-weight:800; margin:0; }
+      p{ margin:0; }
+      .muted{ color:var(--muted); }
+      .small{ font-size:.85rem; }
+      .mono{ font-family:"IBM Plex Mono", monospace; }
+      .panel{ background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); }
+      .pad{ padding:16px; }
+      section{ margin-top:16px; }
+      .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+      .grow{ flex:1 1 auto; }
+      button{ font:inherit; font-weight:700; border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+        border-radius:10px; padding:8px 14px; cursor:pointer; min-height:2.5rem; transition:.15s; }
+      button:hover{ border-color:var(--muted); }
+      button.primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
+      button.success{ background:var(--good); border-color:var(--good); color:#fff; }
+      button:disabled{ opacity:.45; cursor:not-allowed; }
+      select, input[type="text"], textarea{ font:inherit; color:var(--ink); background:var(--panel);
+        border:1px solid var(--line); border-radius:10px; padding:9px 11px; width:100%; }
+      label.flabel{ display:block; font-size:.76rem; font-weight:700; color:var(--muted); margin:0 0 5px; text-transform:uppercase; letter-spacing:.05em; }
+      .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+      @media (max-width:760px){ .grid2{ grid-template-columns:1fr; } }
+
+      /* Top Hero Banner */
+      .hero{ background:linear-gradient(125deg, #161b26, #2d1b14 75%); color:#f3f0ea; border-radius:14px; padding:16px 18px;
+        border:1px solid #3a3f4b; }
+      .hero h2{ color:#fff; font-size:1.25rem; }
+      .hero .muted{ color:#c4cad4; }
+      .hero button{ background:#f3f0ea; color:#171a21; border-color:#f3f0ea; }
+      .hero button.primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
+      .hero button.success{ background:var(--good); border-color:var(--good); color:#fff; }
+      .auto-pill{ display:inline-block; background:rgba(29,158,108,.2); color:#4ade80; border:1px solid rgba(74,222,128,.4);
+        font-size:.74rem; font-weight:800; padding:3px 10px; border-radius:99px; margin-bottom:6px; }
+
+      /* Studio Grid */
+      .studio{ display:grid; grid-template-columns:420px 1fr; gap:16px; align-items:start; }
+      @media (max-width:940px){ .studio{ grid-template-columns:1fr; } }
+      #scriptInput{ min-height:240px; font-size:.95rem; }
+      #scriptInput[dir="rtl"]{ text-align:right; font-family:"Noto Nastaliq Urdu", serif; line-height:2; }
+      .stats{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:12px; }
+      .stat{ background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:8px; text-align:center; }
+      .stat b{ display:block; font-size:1.05rem; }
+      .stat span{ font-size:.68rem; color:var(--muted); font-weight:700; text-transform:uppercase; }
+
+      /* Canvas Stage */
+      .stage-shell{ background:#05070b; border-radius:14px; padding:10px; border:1px solid var(--line); }
+      .canvas-wrap{ position:relative; width:100%; aspect-ratio:16/9; background:#000; border-radius:8px; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+      .canvas-wrap.ratio-9x16{ aspect-ratio:9/16; max-width:340px; margin:0 auto; }
+      canvas#videoCanvas{ width:100%; height:100%; display:block; object-fit:contain; }
+      .rec-badge{ position:absolute; top:12px; right:12px; background:#d92626; color:#fff; font-weight:800; font-size:.75rem;
+        padding:4px 10px; border-radius:99px; display:none; align-items:center; gap:6px; }
+      .rec-badge.show{ display:flex; }
+      .rec-dot{ width:8px; height:8px; background:#fff; border-radius:50%; animation:blink 1s infinite; }
+      @keyframes blink{ 50%{ opacity:0; } }
+
+      .player-bar{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+      .progress{ height:8px; background:var(--line); border-radius:99px; overflow:hidden; margin-top:10px; }
+      .progress > div{ height:100%; width:0%; background:var(--accent); transition:width .1s linear; }
+      .karaoke{ margin-top:10px; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; min-height:3.2rem; font-size:1rem; }
+      .karaoke .w{ opacity:.45; }
+      .karaoke .w.on{ opacity:1; font-weight:800; color:var(--accent); }
+      .karaoke .w.done{ opacity:.85; }
+
+      /* Auto Timeline */
+      .tl-scroll{ overflow-x:auto; padding-bottom:8px; margin-top:10px; }
+      .tl-track{ display:flex; gap:6px; min-width:min-content; padding:2px; }
+      .clip{ flex:0 0 auto; border:2px solid var(--line); background:var(--panel2); border-radius:10px; padding:8px 10px;
+        cursor:pointer; overflow:hidden; text-align:left; min-height:94px; }
+      .clip.sel{ border-color:var(--accent); background:var(--accent-soft); }
+      .clip .c-top{ display:flex; justify-content:space-between; gap:6px; align-items:center; }
+      .clip .c-type{ font-size:.65rem; font-weight:800; text-transform:uppercase; color:#fff; padding:2px 7px; border-radius:99px; }
+      .t-hook{ background:var(--hook); } .t-story{ background:var(--story); } .t-climax{ background:var(--climax); } .t-cta{ background:var(--cta); }
+      .clip .c-dur{ font-size:.72rem; color:var(--muted); font-weight:700; }
+      .clip .c-text{ font-size:.78rem; margin-top:4px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+      .clip .c-tags{ font-size:.67rem; color:var(--good); font-weight:700; margin-top:4px; }
+      .ruler{ display:flex; justify-content:space-between; font-size:.72rem; color:var(--muted); margin-top:2px; }
+
+      .toast{ position:fixed; left:50%; bottom:20px; transform:translateX(-50%) translateY(20px);
+        background:#171a21; color:#fff; padding:10px 18px; border-radius:10px; font-weight:700; font-size:.9rem; opacity:0; pointer-events:none; transition:.25s; z-index:50; }
+      .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- ===== Top Auto-Studio Header ===== -->
+      <div class="hero">
+        <div class="row">
+          <div class="grow">
+            <span class="auto-pill">⚡ 100% AUTO-EDIT ENGINE ACTIVE</span>
+            <h2>Script to Video Auto-Editor Studio</h2>
+            <p class="muted small" style="margin-top:4px;">Sirf script likhein — <b>Timeline, Voiceover Timing, Visual Scenes, Camera Motion, FX, SFX aur Background Music</b> sab kuch khud-ba-khud auto-edit ho jayega.</p>
+          </div>
+          <div class="row">
+            <button class="success" id="btnRenderVideo" type="button">🎥 Auto-Render & Download Video (.webm)</button>
+            <button id="btnDlHtml" type="button">⬇ index.html (GitHub)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== Main Studio ===== -->
+      <section class="studio">
+        <!-- Left: Script Input -->
+        <div class="panel pad">
+          <h2>1 · Apni Script Likhein</h2>
+          <p class="muted small" style="margin:4px 0 10px;">Jaise hi aap script likhenge ya paste karenge, neeche poori timeline aur audio-visual effects khud auto-edit ho jayenge.</p>
+
+          <label class="flabel" for="scriptInput">Video Narration Script (English / Urdu / Roman Urdu)</label>
+          <textarea id="scriptInput" rows="10">He sold everything he owned for a handful of gold dust.
+
+In 1849, Jack was a poor farmer in Missouri. He had a small house, two cows, and a field that barely fed his family.
+
+That night, he could not sleep. He sold his house, kissed his children goodbye, and walked west through the desert.
+
+Finally, Jack reached the California river. With shaking hands, he pushed his pan into the water... and froze. Real shining gold was at the bottom!
+
+If Jack's story surprised you, subscribe now for more forgotten history.</textarea>
+
+          <div class="grid2" style="margin-top:12px;">
+            <div>
+              <label class="flabel" for="selLang">Voice Language</label>
+              <select id="selLang">
+                <option value="en" selected>English</option>
+                <option value="ur">Urdu (اردو)</option>
+                <option value="roman">Roman Urdu</option>
+              </select>
+            </div>
+            <div>
+              <label class="flabel" for="selStyle">Auto Visual Style</label>
+              <select id="selStyle">
+                <option value="stickman" selected>Stickman Animated Story</option>
+                <option value="cinematic">Cinematic Illustrated</option>
+                <option value="satellite">Satellite Map + Pin</option>
+                <option value="comic">Comic Graphic Novel</option>
+              </select>
+            </div>
+            <div>
+              <label class="flabel" for="selFormat">Video Format</label>
+              <select id="selFormat">
+                <option value="16x9" selected>16:9 YouTube (1280×720)</option>
+                <option value="9x16">9:16 Shorts/Reels (720×1280)</option>
+              </select>
+            </div>
+            <div>
+              <label class="flabel" for="selSpeed">Voice & Cut Speed</label>
+              <select id="selSpeed">
+                <option value="0.9">0.9x Calm</option>
+                <option value="1" selected>1.0x Normal</option>
+                <option value="1.15">1.15x Energetic</option>
+                <option value="1.3">1.3x Fast Viral</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top:12px; padding:10px; background:var(--panel2); border-radius:10px; border:1px solid var(--line);">
+            <label class="flabel" for="voiceFile">Optional: Apni Voiceover Audio Upload Karein (MP3/WAV)</label>
+            <input type="file" id="voiceFile" accept="audio/*" style="font-size:.8rem; padding:4px;" />
+            <p class="small muted" id="voiceFileStatus" style="margin-top:4px;">Agar file upload karenge toh poori timeline us audio ki length ke mutabiq auto-sync ho jayegi.</p>
+          </div>
+
+          <div class="row" style="margin-top:12px;">
+            <button class="primary grow" id="btnAutoBuild" type="button">✨ Auto-Edit & Sync Full Video</button>
+          </div>
+
+          <div class="stats">
+            <div class="stat"><b id="statScenes">0</b><span>Auto Scenes</span></div>
+            <div class="stat"><b id="statDur">0:00</b><span>Total Time</span></div>
+            <div class="stat"><b id="statWords">0</b><span>Words</span></div>
+            <div class="stat"><b id="statSync">100%</b><span>Auto-Sync</span></div>
+          </div>
+        </div>
+
+        <!-- Right: Live Auto-Edited Video Preview -->
+        <div>
+          <div class="stage-shell">
+            <div class="canvas-wrap" id="canvasWrap">
+              <canvas id="videoCanvas" width="1280" height="720"></canvas>
+              <div class="rec-badge" id="recBadge"><span class="rec-dot"></span> AUTO-RENDERING VIDEO...</div>
+            </div>
+
+            <div class="player-bar">
+              <button id="btnPlay" class="primary" type="button">▶ Play Auto-Video</button>
+              <button id="btnRestart" type="button" title="Restart">↺</button>
+              <span class="mono small" id="playClock" style="color:#cfd6df;">0:00 / 0:00</span>
+              <span class="small" id="sceneCounter" style="color:#cfd6df;">Scene – / –</span>
+              <span class="grow"></span>
+              <label class="row small" style="color:#cfd6df; gap:5px; margin:0;">
+                <input type="checkbox" id="chkVoice" checked style="width:18px; height:18px;" /> Auto-Voice
+              </label>
+              <label class="row small" style="color:#cfd6df; gap:5px; margin:0;">
+                <input type="checkbox" id="chkMusic" checked style="width:18px; height:18px;" /> Auto-Music/SFX
+              </label>
+              <label class="row small" style="color:#cfd6df; gap:5px; margin:0;">
+                <input type="checkbox" id="chkSubs" checked style="width:18px; height:18px;" /> Auto-Captions
+              </label>
+            </div>
+            <div class="progress"><div id="playProgress"></div></div>
+          </div>
+
+          <div class="karaoke" id="karaoke">
+            <span class="muted small">Auto-Edit Ready: Har scene ki voiceover, music, SFX aur camera motion automatically set ho chuki hai.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Auto-Generated Timeline ===== -->
+      <section class="panel pad">
+        <div class="row">
+          <h2 class="grow">2 · Auto-Edited Timeline (Voiceover Locked)</h2>
+          <span class="small muted">Har scene ki duration, FX, SFX aur Music script ke mutabiq auto-set hain</span>
+        </div>
+        <div class="tl-scroll"><div class="tl-track" id="tlTrack"></div></div>
+        <div class="ruler"><span class="mono" id="rulerStart">0:00</span><span class="mono" id="rulerEnd">0:00</span></div>
+      </section>
+
+    </div>
+    <div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+
+/* ---------- State ---------- */
+var scenes = [];
+var selIdx = 0;
+var settings = { lang:'en', style:'stickman', format:'16x9', speed:1 };
+var WPM = { en:150, ur:132, roman:148 };
+var customAudioEl = null;
+var customAudioDur = 0;
+
+/* ---------- Auto Web Audio Engine (Continuous Music + Scene SFX + Recording) ---------- */
+var audioCtx = null;
+var masterGain = null;
+var destStreamNode = null;
+var musicInterval = null;
+var customMediaSource = null;
+
+function initAudio(){
+  if(audioCtx) return;
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC) return;
+  audioCtx = new AC();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.4;
+  masterGain.connect(audioCtx.destination);
+  destStreamNode = audioCtx.createMediaStreamDestination();
+  masterGain.connect(destStreamNode);
+}
+
+function startContinuousMusic(){
+  stopContinuousMusic();
+  if(!$('chkMusic').checked) return;
+  initAudio();
+  if(!audioCtx) return;
+  if(audioCtx.state==='suspended') audioCtx.resume();
+
+  var step = 0;
+  function playBeat(){
+    if(!player.playing || !$('chkMusic').checked) return;
+    var s = scenes[player.idx] || { music:'Documentary Bed' };
+    var mood = s.music;
+    if(mood==='None') return;
+
+    var now = audioCtx.currentTime;
+    var scales = {
+      'Epic Drums': [110, 130.8, 146.8, 164.8],
+      'Tension Strings': [130.8, 138.6, 155.5, 196.0],
+      'Soft Piano': [261.6, 293.7, 329.6, 392.0],
+      'Documentary Bed': [196.0, 220.0, 246.9, 293.7]
+    };
+    var notes = scales[mood] || scales['Documentary Bed'];
+    var freq = notes[step % notes.length];
+    step++;
+
+    var osc = audioCtx.createOscillator();
+    var g = audioCtx.createGain();
+    osc.type = mood==='Epic Drums' ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    // Auto-duck volume slightly so voiceover stays crystal clear
+    var vol = $('chkVoice').checked ? 0.055 : 0.12;
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(vol, now + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+    osc.connect(g); g.connect(masterGain);
+    osc.start(now); osc.stop(now + 1.0);
+  }
+  playBeat();
+  musicInterval = setInterval(playBeat, 950);
+}
+
+function stopContinuousMusic(){
+  if(musicInterval){ clearInterval(musicInterval); musicInterval = null; }
+}
+
+function triggerAutoSfx(type){
+  if(!$('chkMusic').checked || !type || type==='None') return;
+  initAudio();
+  if(!audioCtx) return;
+  if(audioCtx.state==='suspended') audioCtx.resume();
+  var now = audioCtx.currentTime;
+
+  if(type==='Dramatic Hit' || type==='Whoosh'){
+    var osc = audioCtx.createOscillator();
+    var g = audioCtx.createGain();
+    osc.type = type==='Dramatic Hit' ? 'sawtooth' : 'sine';
+    osc.frequency.setValueAtTime(type==='Dramatic Hit' ? 115 : 340, now);
+    osc.frequency.exponentialRampToValueAtTime(type==='Dramatic Hit' ? 30 : 65, now + 0.7);
+    g.gain.setValueAtTime(0.32, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+    osc.connect(g); g.connect(masterGain);
+    osc.start(now); osc.stop(now + 0.78);
+  } else {
+    var bufSize = audioCtx.sampleRate * 1.4;
+    var buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    var data = buf.getChannelData(0);
+    for(var i=0;i<bufSize;i++) data[i] = (Math.random()*2-1)*0.22;
+    var noise = audioCtx.createBufferSource();
+    noise.buffer = buf;
+    var filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = type==='Rain' ? 1500 : (type==='River' ? 680 : 360);
+    var g2 = audioCtx.createGain();
+    g2.gain.setValueAtTime(0.01, now);
+    g2.gain.linearRampToValueAtTime(0.18, now + 0.25);
+    g2.gain.linearRampToValueAtTime(0.001, now + 1.4);
+    noise.connect(filter); filter.connect(g2); g2.connect(masterGain);
+    noise.start(now);
+  }
+}
+
+/* ---------- Helpers ---------- */
+function toast(msg){
+  var t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+}
+function wordsOf(text){ var w = String(text||'').trim().split(/\s+/); return (w.length===1 && w[0]==='') ? [] : w; }
+function wordCount(text){ return wordsOf(text).length; }
+function fmt(sec){ sec=Math.max(0,Math.round(sec)); var m=Math.floor(sec/60), s=sec%60; return m+':'+(s<10?'0':'')+s; }
+function fmt1(sec){ return (Math.round(sec*10)/10).toFixed(1)+'s'; }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function totalDur(){ var t=0; for(var i=0;i<scenes.length;i++) t+=scenes[i].dur; return t; }
+
+/* ---------- Smart Auto-Script Splitter & Auto-Editor ---------- */
+function splitSentences(text){
+  var res=[], cur='', enders='.!?…۔؟';
+  for(var i=0;i<text.length;i++){
+    var ch=text[i]; cur+=ch;
+    if(enders.indexOf(ch)>=0){
+      while(i+1<text.length && enders.indexOf(text[i+1])>=0){ cur+=text[i+1]; i++; }
+      if(cur.trim()) res.push(cur.trim());
+      cur='';
+    }
+  }
+  if(cur.trim()) res.push(cur.trim());
+  return res;
+}
+
+function autoAnalyzeScene(text, idx, total){
+  var t = text.toLowerCase();
+  var env = 'hills', fx = 'rays', sfx = 'Whoosh', music = 'Documentary Bed', cam = 'zoom-in';
+
+  if(/river|water|sea|ocean|pan|dariya|دریا|پانی/.test(t)){ env='river'; fx='rays'; sfx='River'; cam='pan-right'; }
+  else if(/desert|sand|walked|west|registan|صحرا/.test(t)){ env='desert'; fx='dust'; sfx='Wind'; cam='pan-left'; }
+  else if(/night|sleep|dark|moon|raat|رات/.test(t)){ env='night'; fx='vignette'; sfx='Wind'; music='Tension Strings'; cam='zoom-in'; }
+  else if(/farm|house|cow|field|village|gaon|کھیت|گھر/.test(t)){ env='farm'; fx='rays'; sfx='None'; music='Soft Piano'; cam='drone'; }
+  else if(/gold|treasure|rich|shining|sona|سونا/.test(t)){ env='gold'; fx='glow'; sfx='Dramatic Hit'; music='Epic Drums'; cam='zoom-in'; }
+  else if(/rain|storm|baarish|بارش/.test(t)){ env='hills'; fx='rain'; sfx='Rain'; music='Tension Strings'; cam='handheld'; }
+
+  var type = 'Story';
+  if(idx===0){ type='Hook'; sfx='Dramatic Hit'; cam='zoom-in'; }
+  else if(idx===total-1){ type='CTA'; music='Soft Piano'; cam='zoom-out'; }
+  else if(/finally|froze|suddenly|aakhir|اچانک/.test(t)){ type='Climax'; sfx='Dramatic Hit'; music='Epic Drums'; }
+
+  var placeMatch = String(text).match(/\b(?:in|at|to|from|reached)\s+([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+)?)/);
+  var place = placeMatch ? placeMatch[1] : env.toUpperCase();
+
+  return { type:type, env:env, fx:fx, sfx:sfx, music:music, camera:cam, place:place };
+}
+
+function autoBuildAll(silent){
+  var raw = $('scriptInput').value.trim();
+  settings.lang = $('selLang').value;
+  settings.style = $('selStyle').value;
+  settings.format = $('selFormat').value;
+  settings.speed = parseFloat($('selSpeed').value) || 1;
+
+  if(!raw){
+    scenes = [];
+    renderAll();
+    return;
+  }
+
+  var blocks = raw.split(/\n+/).map(function(b){ return b.trim(); }).filter(Boolean);
+  var units = [];
+  blocks.forEach(function(b){
+    var sents = splitSentences(b);
+    var buf = '';
+    sents.forEach(function(s){
+      if(wordCount(buf) + wordCount(s) <= 20){ buf = buf ? buf+' '+s : s; }
+      else { if(buf) units.push(buf); buf = s; }
+    });
+    if(buf) units.push(buf);
+  });
+
+  var totalWords = units.reduce(function(acc, u){ return acc + wordCount(u); }, 0) || 1;
+  var wpm = WPM[settings.lang] || 150;
+
+  scenes = units.map(function(u, i){
+    var meta = autoAnalyzeScene(u, i, units.length);
+    var w = wordCount(u);
+    // If custom MP3 uploaded, distribute duration proportionally to words; else calculate exact TTS speech time
+    var dur = (customAudioDur > 0)
+      ? Math.max(1.4, (w / totalWords) * customAudioDur)
+      : Math.max(1.6, (w / (wpm/60)) / settings.speed);
+
+    return {
+      narration: u,
+      caption: u,
+      dur: dur,
+      type: meta.type,
+      env: meta.env,
+      fx: meta.fx,
+      sfx: meta.sfx,
+      music: meta.music,
+      camera: meta.camera,
+      place: meta.place
+    };
+  });
+
+  selIdx = 0;
+  stopPlayer();
+  updateCanvasDimensions();
+  renderAll();
+  if(!silent) toast('Auto-Edit Complete: ' + scenes.length + ' scenes, FX, Music aur Voiceover sync ho gaye!');
+}
+
+/* ---------- Custom Voiceover File Upload Sync ---------- */
+$('voiceFile').addEventListener('change', function(){
+  var f = this.files && this.files[0];
+  if(!f) return;
+  var url = URL.createObjectURL(f);
+  customAudioEl = new Audio(url);
+  customAudioEl.addEventListener('loadedmetadata', function(){
+    customAudioDur = customAudioEl.duration || 0;
+    $('voiceFileStatus').textContent = '✅ Uploaded Audio (' + fmt1(customAudioDur) + ') — Timeline auto-synced!';
+    initAudio();
+    if(audioCtx && !customMediaSource){
+      customMediaSource = audioCtx.createMediaElementSource(customAudioEl);
+      customMediaSource.connect(masterGain);
+    }
+    autoBuildAll(false);
+  });
+});
+
+/* ---------- Canvas Video Renderer ---------- */
+var canvas = $('videoCanvas');
+var ctx = canvas.getContext('2d');
+
+function updateCanvasDimensions(){
+  var wrap = $('canvasWrap');
+  if(settings.format==='9x16'){
+    canvas.width = 720; canvas.height = 1280;
+    wrap.classList.add('ratio-9x16');
+  } else {
+    canvas.width = 1280; canvas.height = 720;
+    wrap.classList.remove('ratio-9x16');
+  }
+}
+
+function drawEnvironment(ctx, W, H, s, tSec, prog){
+  var env = s.env || 'hills';
+  var sky = ctx.createLinearGradient(0, 0, 0, H*0.7);
+  if(env==='night'){ sky.addColorStop(0, '#070b19'); sky.addColorStop(1, '#1a2744'); }
+  else if(env==='desert'){ sky.addColorStop(0, '#d96b27'); sky.addColorStop(1, '#f7c568'); }
+  else if(env==='gold'){ sky.addColorStop(0, '#4a2c0a'); sky.addColorStop(1, '#e8a825'); }
+  else { sky.addColorStop(0, '#1e3c72'); sky.addColorStop(1, '#6dd5ed'); }
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+  // Sun / Moon
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(W*0.75 - prog*35, H*0.22, env==='night' ? 36 : 52, 0, Math.PI*2);
+  ctx.fillStyle = env==='night' ? '#f4f6f0' : 'rgba(255, 240, 170, 0.92)';
+  ctx.shadowColor = env==='night' ? '#ffffff' : '#ffae00';
+  ctx.shadowBlur = 32; ctx.fill();
+  ctx.restore();
+
+  // Mountains
+  ctx.fillStyle = env==='night' ? '#0f172a' : (env==='desert' ? '#9c4221' : '#2c5282');
+  ctx.beginPath();
+  ctx.moveTo(0, H*0.65); ctx.lineTo(W*0.22, H*0.42); ctx.lineTo(W*0.48, H*0.62);
+  ctx.lineTo(W*0.76, H*0.38); ctx.lineTo(W, H*0.60); ctx.lineTo(W, H); ctx.lineTo(0, H);
+  ctx.fill();
+
+  // Ground
+  var ground = ctx.createLinearGradient(0, H*0.6, 0, H);
+  if(env==='desert'){ ground.addColorStop(0, '#dd6b20'); ground.addColorStop(1, '#7b341e'); }
+  else if(env==='night'){ ground.addColorStop(0, '#111827'); ground.addColorStop(1, '#030712'); }
+  else { ground.addColorStop(0, '#2f855a'); ground.addColorStop(1, '#1c4532'); }
+  ctx.fillStyle = ground; ctx.fillRect(0, H*0.62, W, H*0.38);
+
+  if(env==='river'){
+    ctx.fillStyle = '#2b6cb0';
+    ctx.beginPath();
+    ctx.moveTo(W*0.35, H*0.62);
+    ctx.quadraticCurveTo(W*0.55 + Math.sin(tSec*2)*25, H*0.78, W*0.15, H);
+    ctx.lineTo(W*0.75, H); ctx.quadraticCurveTo(W*0.65, H*0.78, W*0.52, H*0.62);
+    ctx.fill();
+  }
+  if(env==='farm'){
+    var hx = W*0.22, hy = H*0.50;
+    ctx.fillStyle = '#9b2c2c'; ctx.fillRect(hx, hy, 110, 75);
+    ctx.fillStyle = '#4a2511';
+    ctx.beginPath(); ctx.moveTo(hx-12, hy); ctx.lineTo(hx+55, hy-45); ctx.lineTo(hx+122, hy); ctx.fill();
+    ctx.fillStyle = '#fefcbf'; ctx.fillRect(hx+20, hy+22, 24, 24);
+  }
+  if(env==='gold'){
+    ctx.save();
+    ctx.fillStyle = '#ecc94b'; ctx.shadowColor = '#f6e05e'; ctx.shadowBlur = 25;
+    ctx.beginPath(); ctx.arc(W*0.5, H*0.76, 42, Math.PI, 0); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawSatelliteMap(ctx, W, H, s, tSec){
+  ctx.fillStyle = '#14261c'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(110, 231, 183, 0.14)'; ctx.lineWidth = 2;
+  for(var x=0; x<W; x+=80){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for(var y=0; y<H; y+=80){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  ctx.strokeStyle = '#3182ce'; ctx.lineWidth = 26;
+  ctx.beginPath(); ctx.moveTo(0, H*0.7); ctx.bezierCurveTo(W*0.3, H*0.5, W*0.7, H*0.85, W, H*0.6); ctx.stroke();
+  var px = W*0.52, py = H*0.48;
+  var pulse = 28 + Math.sin(tSec*6)*12;
+  ctx.strokeStyle = '#f6e05e'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(px, py, pulse, 0, Math.PI*2); ctx.stroke();
+  ctx.fillStyle = '#e53e3e'; ctx.beginPath(); ctx.arc(px, py, 12, 0, Math.PI*2); ctx.fill();
+  var label = (s.place || 'LOCATION').toUpperCase();
+  ctx.font = '800 24px Archivo, sans-serif';
+  var tw = ctx.measureText(label).width + 32;
+  ctx.fillStyle = '#f6e05e'; ctx.fillRect(px - tw/2, py - 68, tw, 38);
+  ctx.fillStyle = '#1a202c'; ctx.textAlign = 'center'; ctx.fillText(label, px, py - 41);
+}
+
+function drawStickman(ctx, W, H, tSec, prog){
+  var walkX = W*0.38 + prog * (W*0.24);
+  var baseY = H*0.74;
+  var swing = Math.sin(tSec * 7) * 0.45;
+  ctx.save();
+  ctx.translate(walkX, baseY);
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+  ctx.fillStyle = '#ffe4b5';
+  ctx.beginPath(); ctx.arc(0, -135, 30, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(10, -140, 4, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0, -105); ctx.lineTo(0, -35); ctx.stroke();
+  ctx.save(); ctx.translate(0, -90); ctx.rotate(swing); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(38, 42); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.translate(0, -90); ctx.rotate(-swing); ctx.strokeStyle = '#ff6b3d'; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-35, 42); ctx.stroke(); ctx.restore();
+  ctx.strokeStyle = '#ffffff';
+  ctx.save(); ctx.translate(0, -35); ctx.rotate(-swing); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(30, 62); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.translate(0, -35); ctx.rotate(swing); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-30, 62); ctx.stroke(); ctx.restore();
+  ctx.restore();
+}
+
+function renderFrame(sceneIdx, el){
+  var W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  var s = scenes[sceneIdx];
+  if(!s){
+    ctx.fillStyle = '#0d1017'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = '#fff'; ctx.font = '700 26px Archivo, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Script likhein — Video khud auto-edit ho jayegi', W/2, H/2);
+    return;
+  }
+  var prog = Math.min(1, Math.max(0, el / s.dur));
+
+  ctx.save();
+  var scale = 1, tx = 0, ty = 0;
+  if(s.camera==='zoom-in') scale = 1 + prog*0.18;
+  else if(s.camera==='zoom-out') scale = 1.18 - prog*0.18;
+  else if(s.camera==='pan-left'){ scale = 1.12; tx = (0.5 - prog)*70; }
+  else if(s.camera==='pan-right'){ scale = 1.12; tx = (prog - 0.5)*70; }
+  else if(s.camera==='drone'){ scale = 1.05 + prog*0.12; ty = (0.5 - prog)*45; }
+  else if(s.camera==='handheld'){ scale = 1.06; tx = Math.sin(el*9)*6; ty = Math.cos(el*7)*5; }
+
+  ctx.translate(W/2 + tx, H/2 + ty);
+  ctx.scale(scale, scale);
+  ctx.translate(-W/2, -H/2);
+
+  if(settings.style==='satellite') drawSatelliteMap(ctx, W, H, s, el);
+  else drawEnvironment(ctx, W, H, s, el, prog);
+
+  if(settings.style==='stickman') drawStickman(ctx, W, H, el, prog);
+  ctx.restore();
+
+  // Auto FX Layer
+  if(s.fx==='rain'){
+    ctx.strokeStyle = 'rgba(190, 225, 255, 0.55)'; ctx.lineWidth = 2;
+    for(var r=0; r<55; r++){
+      var rx = ((r*97 + el*280) % W), ry = ((r*53 + el*650) % H);
+      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx-10, ry+26); ctx.stroke();
+    }
+  } else if(s.fx==='dust' || s.fx==='glow'){
+    ctx.fillStyle = s.fx==='glow' ? 'rgba(255, 220, 90, 0.7)' : 'rgba(255, 245, 210, 0.45)';
+    for(var d=0; d<30; d++){
+      var px = (d*131 + Math.sin(el + d)*40) % W, py = (H - ((d*79 + el*45) % H));
+      ctx.beginPath(); ctx.arc(px, py, s.fx==='glow' ? 4 : 2.5, 0, Math.PI*2); ctx.fill();
+    }
+  } else if(s.fx==='vignette'){
+    var vig = ctx.createRadialGradient(W/2, H/2, W*0.25, W/2, H/2, W*0.65);
+    vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.72)');
+    ctx.fillStyle = vig; ctx.fillRect(0,0,W,H);
+  }
+
+  // Auto Scene Tag
+  ctx.fillStyle = 'rgba(10, 14, 22, 0.68)'; ctx.fillRect(24, 22, 230, 34);
+  ctx.fillStyle = '#4ade80'; ctx.font = '800 15px Archivo, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('AUTO SCENE ' + (sceneIdx+1) + '/' + scenes.length + ' • ' + s.type.toUpperCase(), 36, 44);
+
+  // Auto Captions
+  if($('chkSubs').checked){
+    var barH = settings.format==='9x16' ? 160 : 110;
+    var grad = ctx.createLinearGradient(0, H - barH - 30, 0, H);
+    grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(0.35, 'rgba(0,0,0,0.85)'); grad.addColorStop(1, 'rgba(0,0,0,0.96)');
+    ctx.fillStyle = grad; ctx.fillRect(0, H - barH - 30, W, barH + 30);
+
+    var txt = s.caption;
+    var isUrdu = /[\u0600-\u06FF]/.test(txt);
+    ctx.font = isUrdu ? '700 32px "Noto Nastaliq Urdu", serif' : '800 30px Archivo, sans-serif';
+    ctx.textAlign = 'center';
+    var words = txt.split(/\s+/), lines = [], line = '', maxW = W - 120;
+    words.forEach(function(w){
+      var test = line ? line + ' ' + w : w;
+      if(ctx.measureText(test).width > maxW && line){ lines.push(line); line = w; }
+      else line = test;
+    });
+    if(line) lines.push(line);
+    var startY = H - (lines.length * 38) - 18;
+    lines.slice(0, 3).forEach(function(ln, li){
+      ctx.fillStyle = li===0 ? '#ffd166' : '#ffffff';
+      ctx.fillText(ln, W/2, startY + li*38);
+    });
+  }
+}
+
+/* ---------- Auto Playback & Voiceover Sync ---------- */
+var player = { playing:false, idx:0, elapsed:0, sceneStart:0, raf:0, voiceDone:true, token:0, recording:false };
+
+function speakScene(text, token){
+  if(customAudioEl) return; // Custom MP3 handles audio
+  if(!('speechSynthesis' in window) || !$('chkVoice').checked){ player.voiceDone = true; return; }
+  player.voiceDone = false;
+  var u = new SpeechSynthesisUtterance(text);
+  u.lang = settings.lang==='ur' ? 'ur-PK' : 'en-US';
+  u.rate = settings.speed;
+  u.onend = u.onerror = function(){ if(token===player.token) player.voiceDone = true; };
+  speechSynthesis.speak(u);
+}
+
+function startScene(i){
+  player.idx = i; player.elapsed = 0; player.sceneStart = performance.now();
+  selIdx = i;
+  renderTimeline();
+  var s = scenes[i];
+  $('sceneCounter').textContent = 'Scene '+(i+1)+' / '+scenes.length;
+  var token = ++player.token;
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  speakScene(s.narration, token);
+  triggerAutoSfx(s.sfx);
+}
+
+function tick(){
+  if(!player.playing) return;
+  var s = scenes[player.idx];
+  if(!s){ stopPlayer(); return; }
+  var el = (performance.now() - player.sceneStart)/1000;
+  player.elapsed = el;
+
+  renderFrame(player.idx, el);
+
+  var ws = wordsOf(s.narration);
+  var activeW = Math.min(ws.length-1, Math.floor((el/s.dur)*ws.length));
+  $('karaoke').innerHTML = ws.map(function(w, wi){
+    return '<span class="w '+(wi<activeW?'done':(wi===activeW?'on':''))+'">'+esc(w)+'</span>';
+  }).join(' ');
+
+  var before = 0; for(var i=0;i<player.idx;i++) before += scenes[i].dur;
+  var curTotal = before + Math.min(el, s.dur);
+  $('playClock').textContent = fmt(curTotal) + ' / ' + fmt(totalDur());
+  $('playProgress').style.width = totalDur() ? Math.min(100, (curTotal/totalDur())*100) + '%' : '0%';
+
+  if(el >= s.dur && (player.voiceDone || player.recording || customAudioEl)){
+    if(player.idx < scenes.length-1){ startScene(player.idx+1); }
+    else {
+      if(player.recording) finishVideoRecording();
+      else { stopPlayer(); toast('Auto-Edited Video Complete!'); }
+      return;
+    }
+  }
+  player.raf = requestAnimationFrame(tick);
+}
+
+function playPlayer(){
+  if(!scenes.length) return;
+  if(player.playing){
+    stopPlayer();
+    return;
+  }
+  player.playing = true;
+  $('btnPlay').textContent = '⏸ Pause';
+  if(customAudioEl){ customAudioEl.currentTime = 0; customAudioEl.play(); }
+  startContinuousMusic();
+  startScene(0);
+  player.raf = requestAnimationFrame(tick);
+}
+
+function stopPlayer(){
+  player.playing = false; player.elapsed = 0; player.token++;
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  if(customAudioEl){ customAudioEl.pause(); customAudioEl.currentTime = 0; }
+  stopContinuousMusic();
+  cancelAnimationFrame(player.raf);
+  $('btnPlay').textContent = '▶ Play Auto-Video';
+  $('playClock').textContent = '0:00 / ' + fmt(totalDur());
+  $('playProgress').style.width = '0%';
+  if(scenes.length) renderFrame(selIdx, 0);
+}
+
+/* ---------- Direct .WEBM Auto-Video Export ---------- */
+var mediaRecorder = null;
+var recordedChunks = [];
+
+function startVideoRecording(){
+  if(!scenes.length){ toast('Pehle script likhein!'); return; }
+  if(player.recording) return;
+  initAudio();
+  if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
+
+  var videoStream = canvas.captureStream(30);
+  var tracks = videoStream.getVideoTracks();
+  if(destStreamNode) destStreamNode.stream.getAudioTracks().forEach(function(t){ tracks.push(t); });
+
+  recordedChunks = [];
+  var mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+  mediaRecorder = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: 4500000 });
+
+  mediaRecorder.ondataavailable = function(e){ if(e.data && e.data.size > 0) recordedChunks.push(e.data); };
+  mediaRecorder.onstop = function(){
+    var blob = new Blob(recordedChunks, { type: 'video/webm' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a'); a.href=url; a.download='auto-edited-video-'+Date.now()+'.webm';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    $('recBadge').classList.remove('show');
+    $('btnRenderVideo').disabled = false;
+    $('btnRenderVideo').textContent = '🎥 Auto-Render & Download Video (.webm)';
+    toast('Auto-Edited Video download ho gayi!');
+  };
+
+  player.recording = true;
+  $('recBadge').classList.add('show');
+  $('btnRenderVideo').disabled = true;
+  $('btnRenderVideo').textContent = '⏳ Rendering Auto-Video...';
+
+  mediaRecorder.start(200);
+  player.playing = true;
+  $('btnPlay').textContent = '⏸ Pause';
+  if(customAudioEl){ customAudioEl.currentTime = 0; customAudioEl.play(); }
+  startContinuousMusic();
+  startScene(0);
+  player.raf = requestAnimationFrame(tick);
+}
+
+function finishVideoRecording(){
+  player.recording = false;
+  stopPlayer();
+  if(mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+}
+
+/* ---------- Timeline UI ---------- */
+function renderTimeline(){
+  var track = $('tlTrack'); track.innerHTML = '';
+  scenes.forEach(function(s, i){
+    var el = document.createElement('div');
+    el.className = 'clip' + (i===selIdx ? ' sel' : '');
+    el.style.width = Math.max(115, Math.round(s.dur*20)) + 'px';
+    el.innerHTML = '<div class="c-top"><span class="c-type t-'+s.type.toLowerCase()+'">'+esc(s.type)+'</span>' +
+      '<span class="c-dur mono">'+fmt1(s.dur)+'</span></div>' +
+      '<div class="c-text">'+esc(s.narration)+'</div>' +
+      '<div class="c-tags">🎬 '+s.camera+' | ✨ '+s.fx+' | 🎵 '+s.music+'</div>';
+    el.addEventListener('click', function(){
+      selIdx = i; renderTimeline(); renderFrame(i, 0);
+      $('sceneCounter').textContent = 'Scene '+(i+1)+' / '+scenes.length;
+    });
+    track.appendChild(el);
+  });
+
+  var tw = 0; scenes.forEach(function(s){ tw += wordCount(s.narration); });
+  $('statScenes').textContent = scenes.length;
+  $('statDur').textContent = fmt(totalDur());
+  $('statWords').textContent = tw;
+  $('rulerEnd').textContent = fmt(totalDur());
+}
+
+function renderAll(){ renderTimeline(); if(scenes.length) renderFrame(selIdx, 0); }
+
+/* ---------- Live Auto-Edit Triggers ---------- */
+var typingTimer = null;
+$('scriptInput').addEventListener('input', function(){
+  this.dir = /[\u0600-\u06FF]/.test(this.value) ? 'rtl' : 'ltr';
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(function(){ autoBuildAll(true); }, 500);
+});
+
+['selLang','selStyle','selFormat','selSpeed'].forEach(function(id){
+  $(id).addEventListener('change', function(){ autoBuildAll(false); });
+});
+
+$('btnAutoBuild').addEventListener('click', function(){ autoBuildAll(false); });
+$('btnPlay').addEventListener('click', playPlayer);
+$('btnRestart').addEventListener('click', stopPlayer);
+$('btnRenderVideo').addEventListener('click', startVideoRecording);
+$('btnDlHtml').addEventListener('click', function(){
+  var html = '<!doctype html>\n' + document.documentElement.outerHTML;
+  var blob = new Blob([html], {type:'text/html;charset=utf-8'});
+  var a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='index.html';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  toast('index.html download ho gaya!');
+});
+
+// Initial auto-build on page load
+autoBuildAll(true);
+})();
+</script>
+  </body>
+</html>
